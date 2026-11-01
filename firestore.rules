@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Bootstrapped Admin Verification
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'agatoruso5@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Helpers
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('preferredLanguage' in data) || (data.preferredLanguage in ['hi', 'en'])) &&
+             (!('state' in data) || (data.state is string && data.state.size() <= 80));
+    }
+
+    function isValidSavedService(data) {
+      return data.serviceId is string && data.serviceId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             (!('titleHi' in data) || (data.titleHi is string && data.titleHi.size() <= 300)) &&
+             (!('titleEn' in data) || (data.titleEn is string && data.titleEn.size() <= 300));
+    }
+
+    function isValidChecklistDoc(data) {
+      return data.documentId is string && data.documentId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.hasDocument is bool &&
+             (!('nameHi' in data) || (data.nameHi is string && data.nameHi.size() <= 150)) &&
+             (!('nameEn' in data) || (data.nameEn is string && data.nameEn.size() <= 150));
+    }
+
+    function isValidLockerDoc(data) {
+      return data.documentId is string && data.documentId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.category in ['identity', 'land_property', 'education', 'financial', 'government', 'personal'] &&
+             data.fileUrl is string && data.fileUrl.size() <= 1500;
+    }
+
+    function isValidLockerFolder(data) {
+      return data.folderId is string && data.folderId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100;
+    }
+
+    function isValidGovernmentService(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.titleHi is string && data.titleHi.size() <= 300 &&
+             data.titleEn is string && data.titleEn.size() <= 300 &&
+             data.category is string && data.category.size() <= 80 &&
+             data.officialUrl is string && data.officialUrl.size() <= 500 &&
+             data.isPublished is bool;
+    }
+
+    // 1. User Profiles & Private Subcollections
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data) &&
+                      request.resource.data.userId == resource.data.userId;
+      allow delete: if isOwner(userId) || isAdmin();
+
+      // Subcollection: Saved Services
+      match /savedServices/{serviceId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(serviceId) && isValidSavedService(request.resource.data);
+        allow update: if isOwner(userId) && isValidSavedService(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: Document Checklist
+      match /checklist/{documentId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(documentId) && isValidChecklistDoc(request.resource.data);
+        allow update: if isOwner(userId) && isValidChecklistDoc(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: Digital Document Locker (Strict Citizen Isolation)
+      match /documents/{documentId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(documentId) && isValidLockerDoc(request.resource.data);
+        allow update: if isOwner(userId) && isValidLockerDoc(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: Locker Folders
+      match /folders/{folderId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(folderId) && isValidLockerFolder(request.resource.data);
+        allow update: if isOwner(userId) && isValidLockerFolder(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: Citizen Applications Tracking
+      match /applications/{applicationId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(applicationId);
+        allow update: if isOwner(userId);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // 2. Government Services Catalogue
+    match /services/{serviceId} {
+      allow get: if (resource.data.isPublished == true) || isAdmin();
+      allow list: if (resource.data.isPublished == true) || isAdmin();
+      allow create, update: if isAdmin() && isValidId(serviceId) && isValidGovernmentService(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 3. Admin Users Collection
+    match /admins/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() && isValidId(userId);
+    }
+
+    // 4. Audit Logs (Append-only by Admins)
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId);
+      allow update, delete: if false;
+    }
+  }
+}

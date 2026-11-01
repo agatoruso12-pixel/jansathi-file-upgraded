@@ -1,0 +1,6 @@
+{
+  "name": "JANSAATHI (जनसाथी) - Government Services Platform",
+  "description": "सरकारी सेवाओं की सही जानकारी, अब आपकी अपनी भाषा में। Problem-based intelligent AI discovery, verified guidance, and official services for Indian citizens.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

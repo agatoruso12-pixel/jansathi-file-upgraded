@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with preference settings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 120 },
+        "preferredLanguage": { "type": "string", "enum": ["hi", "en"] },
+        "state": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "preferredLanguage"]
+    },
+    "SavedService": {
+      "title": "SavedService",
+      "description": "User bookmarked government service or scheme",
+      "type": "object",
+      "properties": {
+        "serviceId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "titleHi": { "type": "string", "maxLength": 200 },
+        "titleEn": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 60 },
+        "officialUrl": { "type": "string", "maxLength": 500 },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["serviceId", "userId"]
+    },
+    "UserChecklistDoc": {
+      "title": "UserChecklistDoc",
+      "description": "User personal document checklist item",
+      "type": "object",
+      "properties": {
+        "documentId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "nameHi": { "type": "string", "maxLength": 120 },
+        "nameEn": { "type": "string", "maxLength": 120 },
+        "hasDocument": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["documentId", "userId", "hasDocument"]
+    },
+    "UserLockerDocument": {
+      "title": "UserLockerDocument",
+      "description": "Secure citizen digital locker stored personal/government document",
+      "type": "object",
+      "properties": {
+        "documentId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["identity", "land_property", "education", "financial", "government", "personal"] },
+        "subcategory": { "type": "string", "maxLength": 100 },
+        "fileName": { "type": "string", "maxLength": 255 },
+        "fileType": { "type": "string", "maxLength": 50 },
+        "fileSize": { "type": "number" },
+        "fileUrl": { "type": "string", "maxLength": 1500 },
+        "storagePath": { "type": "string", "maxLength": 500 },
+        "issueDate": { "type": "string", "maxLength": 50 },
+        "expiryDate": { "type": "string", "maxLength": 50 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "isFavorite": { "type": "boolean" },
+        "folderId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["documentId", "userId", "title", "category", "fileUrl"]
+    },
+    "UserLockerFolder": {
+      "title": "UserLockerFolder",
+      "description": "Custom organizer folder within citizen digital locker",
+      "type": "object",
+      "properties": {
+        "folderId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "color": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["folderId", "userId", "name"]
+    },
+    "GovernmentService": {
+      "title": "GovernmentService",
+      "description": "Verified Government scheme or service item in directory",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "titleHi": { "type": "string", "maxLength": 250 },
+        "titleEn": { "type": "string", "maxLength": 250 },
+        "departmentHi": { "type": "string", "maxLength": 200 },
+        "departmentEn": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 60 },
+        "level": { "type": "string", "enum": ["central", "state"] },
+        "applicableStates": { "type": "array" },
+        "shortDescHi": { "type": "string", "maxLength": 1000 },
+        "shortDescEn": { "type": "string", "maxLength": 1000 },
+        "officialUrl": { "type": "string", "maxLength": 500 },
+        "sourceDomain": { "type": "string", "maxLength": 100 },
+        "sourceType": { "type": "string", "enum": ["official_gov", "local_catalogue", "other_source", "verification_pending"] },
+        "isPublished": { "type": "boolean" },
+        "lastReviewed": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "titleHi", "titleEn", "category", "officialUrl", "sourceType", "isPublished"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Designated administrator identity record",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["superadmin", "editor"] },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Administrative actions audit log",
+      "type": "object",
+      "properties": {
+        "adminEmail": { "type": "string", "maxLength": 120 },
+        "action": { "type": "string", "maxLength": 100 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminEmail", "action", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles and citizen preference settings"
+    },
+    "/users/{userId}/savedServices/{serviceId}": {
+      "schema": "SavedService",
+      "description": "User bookmarked government schemes and services"
+    },
+    "/users/{userId}/checklist/{documentId}": {
+      "schema": "UserChecklistDoc",
+      "description": "User document readiness status"
+    },
+    "/users/{userId}/documents/{documentId}": {
+      "schema": "UserLockerDocument",
+      "description": "Citizen private digital locker documents metadata"
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": "UserLockerFolder",
+      "description": "Citizen custom locker organization folders"
+    },
+    "/services/{serviceId}": {
+      "schema": "GovernmentService",
+      "description": "Curated and published government services directory"
+    },
+    "/admins/{userId}": {
+      "schema": "AdminUser",
+      "description": "List of system administrators"
+    },
+    "/audit_logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Immutable security and moderation audit log"
+    }
+  }
+}
